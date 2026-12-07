@@ -86,6 +86,40 @@ h1 { margin-bottom: 7px; font-size: clamp(24px, 3vw, 31px); font-weight: 700; }
 .empty-state { padding: 24px 0; color: #929b94; font-size: 12px; text-align: center; }
 .status-banner { margin: -8px 0 17px; padding: 11px 14px; border: 1px solid #f1c7bd; border-radius: 8px; background: #fff2ef; color: #a34837; font-size: 12px; }
 .page-footnote { margin: 16px 2px 0; color: #929b94; font-size: 10px; }
+.usage-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 15px; margin-top: 17px; }
+.usage-chart-block { margin-top: 19px; }
+.usage-chart-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: #69756d; font-size: 10px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 10px; color: #818c84; font-size: 9px; }
+.chart-legend span, .monthly-data-card > span { display: inline-flex; align-items: center; gap: 5px; }
+.legend-swatch { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 2px; }
+.time-used { background: #277c52; }
+.time-allocated { background: #b5d8c0; }
+.data-download { background: #376eae; }
+.data-upload { background: #b4cbe7; }
+.daily-usage-chart { display: flex; height: 91px; align-items: end; gap: 3px; padding: 5px 1px 0; border-bottom: 1px solid #edf0ed; }
+.daily-usage-column { display: flex; height: 100%; min-width: 0; flex: 1; flex-direction: column; justify-content: end; align-items: center; }
+.daily-usage-bars { display: flex; width: 100%; height: calc(100% - 12px); align-items: end; justify-content: center; gap: 1px; }
+.daily-usage-bar { width: min(8px, 42%); min-width: 1px; border-radius: 3px 3px 0 0; }
+.daily-usage-bar.time-used-bar { background: #277c52; }
+.daily-usage-bar.time-allocated-bar { background: #b5d8c0; }
+.daily-usage-bar.download-bar { background: #376eae; }
+.daily-usage-bar.upload-bar { background: #b4cbe7; }
+.daily-usage-day { height: 12px; padding-top: 3px; color: #9aa39c; font-size: 8px; }
+.usage-chart-footer { display: flex; justify-content: space-between; padding-top: 6px; color: #9aa39c; font-size: 9px; }
+.monthly-time-summary { margin-top: 22px; }
+.monthly-time-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.monthly-time-numbers > div { display: grid; gap: 5px; }
+.monthly-time-numbers span { color: #879189; font-size: 10px; }
+.monthly-time-numbers strong { color: #354239; font-family: Manrope, "Segoe UI", sans-serif; font-size: 18px; letter-spacing: -.4px; }
+.monthly-comparison-track { position: relative; height: 9px; overflow: hidden; margin-top: 15px; border-radius: 8px; background: #eff3ef; }
+.monthly-time-allocated-fill, .monthly-time-used-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.monthly-time-allocated-fill { background: #b5d8c0; }
+.monthly-time-used-fill { background: #277c52; }
+.monthly-time-note { min-height: 14px; margin: 8px 0 0; color: #879189; font-size: 9px; }
+.monthly-data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 21px; }
+.monthly-data-card { display: grid; gap: 10px; padding: 12px; border: 1px solid #edf0ed; border-radius: 8px; }
+.monthly-data-card > span { color: #7d8981; font-size: 9px; }
+.monthly-data-card strong { color: #344239; font-family: Manrope, "Segoe UI", sans-serif; font-size: 17px; }
 
 @media (max-width: 760px) {
   .page-shell { padding: 0 22px 30px; }
@@ -93,6 +127,7 @@ h1 { margin-bottom: 7px; font-size: clamp(24px, 3vw, 31px); font-weight: 700; }
   .month-progress { justify-self: start; max-width: none; }
   .summary-decoration { right: 8%; bottom: -40px; font-size: 160px; }
   .content-grid { grid-template-columns: 1fr; }
+  .usage-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
   .page-shell { padding: 0 15px 24px; }
@@ -107,5 +142,6 @@ h1 { margin-bottom: 7px; font-size: clamp(24px, 3vw, 31px); font-weight: 700; }
   .metric-card { padding: 14px 16px; }
   .metric-value { margin: 8px 0 6px; }
   .panel { padding: 17px 15px 14px; }
-  .sales-chart { gap: 2px; }
+  .sales-chart, .daily-usage-chart { gap: 2px; }
+  .usage-chart-heading { align-items: start; flex-direction: column; }
 }

@@ -6,6 +6,8 @@ const statusBanner = document.querySelector("#dashboard-status");
 const frenchMonth = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
 const fcfa = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 const integer = new Intl.NumberFormat("fr-FR");
+const oneDecimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+const twoDecimals = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const chartColors = ["#328657", "#6bac7e", "#8dbf9a", "#b2d7ba"];
 
 function monthString(date) {
@@ -33,6 +35,14 @@ function money(value) {
 
 function numberValue(value) {
   return Number(value) || 0;
+}
+
+function formatHours(hours) {
+  return `${oneDecimal.format(hours)} h`;
+}
+
+function formatGo(megabytes) {
+  return `${twoDecimals.format(numberValue(megabytes) / 1024)} Go`;
 }
 
 function showChange(element, current, previous) {
@@ -81,6 +91,77 @@ function renderChart(days, totalDays) {
   });
   chart.setAttribute("aria-label", `Recettes journalières du 1 au ${totalDays} : maximum ${money(max)}`);
   document.querySelector("#chart-end").textContent = totalDays;
+}
+
+function renderDailyUsageChart(containerId, days, totalDays, firstValue, secondValue, firstClass, secondClass, formatValue) {
+  const dayMap = new Map(days.map((day) => [Number(day.jour.slice(-2)), day]));
+  const values = Array.from({ length: totalDays }, (_, index) => {
+    const day = dayMap.get(index + 1) || {};
+    return [firstValue(day), secondValue(day)];
+  });
+  const scale = Math.max(...values.flat(), 1);
+  const chart = document.querySelector(containerId);
+  chart.replaceChildren();
+
+  values.forEach(([first, second], index) => {
+    const dayNumber = index + 1;
+    const column = document.createElement("div");
+    column.className = "daily-usage-column";
+    const bars = document.createElement("div");
+    bars.className = "daily-usage-bars";
+    [[first, firstClass], [second, secondClass]].forEach(([value, className]) => {
+      const bar = document.createElement("div");
+      bar.className = `daily-usage-bar ${className}`;
+      bar.style.height = value > 0 ? `${Math.max((value / scale) * 100, 3)}%` : "0%";
+      bar.title = `${dayNumber} : ${formatValue(value)}`;
+      bars.append(bar);
+    });
+    const label = document.createElement("span");
+    label.className = "daily-usage-day";
+    label.textContent = dayNumber === 1 || dayNumber === totalDays || dayNumber % 5 === 0
+      ? String(dayNumber)
+      : "";
+    column.append(bars, label);
+    chart.append(column);
+  });
+  chart.setAttribute("aria-label", `Utilisation journalière du 1 au ${totalDays}`);
+  document.querySelector("#usage-chart-end").textContent = totalDays;
+}
+
+function renderUsage(days, totalDays, monthlyUsage) {
+  renderDailyUsageChart(
+    "#daily-time-chart",
+    days,
+    totalDays,
+    (day) => numberValue(day.temps_utilise_secondes) / 3600,
+    (day) => numberValue(day.temps_alloue_heures),
+    "time-used-bar",
+    "time-allocated-bar",
+    formatHours,
+  );
+  renderDailyUsageChart(
+    "#daily-data-chart",
+    days,
+    totalDays,
+    (day) => numberValue(day.download_mo) / 1024,
+    (day) => numberValue(day.upload_mo) / 1024,
+    "download-bar",
+    "upload-bar",
+    (value) => `${twoDecimals.format(value)} Go`,
+  );
+
+  const usedHours = numberValue(monthlyUsage.temps_utilise_secondes) / 3600;
+  const allocatedHours = numberValue(monthlyUsage.temps_alloue_heures);
+  const comparisonScale = Math.max(usedHours, allocatedHours, 1);
+  document.querySelector("#monthly-time-used").textContent = formatHours(usedHours);
+  document.querySelector("#monthly-time-allocated").textContent = formatHours(allocatedHours);
+  document.querySelector("#monthly-time-used-fill").style.width = `${(usedHours / comparisonScale) * 100}%`;
+  document.querySelector("#monthly-time-allocated-fill").style.width = `${(allocatedHours / comparisonScale) * 100}%`;
+  document.querySelector("#monthly-time-note").textContent = allocatedHours
+    ? `${oneDecimal.format((usedHours / allocatedHours) * 100)} % du temps maximum vendu`
+    : "Aucun temps forfaitaire vendu sur cette période.";
+  document.querySelector("#monthly-download").textContent = formatGo(monthlyUsage.download_mo);
+  document.querySelector("#monthly-upload").textContent = formatGo(monthlyUsage.upload_mo);
 }
 
 function renderPlans(plans, totalTickets) {
@@ -145,6 +226,7 @@ function renderDashboard(selectedMonth, current, previous, daily) {
   showChange(document.querySelector("#tickets-change"), tickets, previousTickets);
   document.querySelector("#chart-start").textContent = "1";
   renderChart(daily.jours, daysInMonth);
+  renderUsage(daily.jours, daysInMonth, current.utilisation || {});
   renderPlans(current.par_forfait, tickets);
 }
 

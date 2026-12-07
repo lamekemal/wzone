@@ -1,6 +1,6 @@
 # Tableau de bord WiFi Zone
 
-Interface web responsive de suivi des ventes de tickets WiFi Zone. Elle affiche le résumé du mois sélectionné, le chiffre d’affaires, les tickets vendus, le panier moyen, l’évolution des recettes par jour, les ventes par forfait et les écarts par rapport au mois précédent. Les montants sont affichés en francs CFA (FCFA).
+Interface web responsive de suivi des ventes et de l’utilisation WiFi Zone. Elle affiche le résumé du mois sélectionné, le chiffre d’affaires, les tickets vendus, le panier moyen, les recettes journalières, les durées réellement utilisées, les durées maximales vendues et les volumes download/upload. Les montants sont affichés en francs CFA (FCFA).
 
 ## Utilisation
 
@@ -46,3 +46,5 @@ Pour que l’API redémarre automatiquement après un redémarrage du serveur, l
 ## Source des données
 
 Le navigateur appelle les routes `/api/stats/mois` et `/api/stats/jours` via le reverse proxy Nginx. Aucune donnée de démonstration n’est affichée : une erreur de connexion ou de chargement est signalée dans l’interface. Les jours écoulés représentent le temps calendaire du mois sélectionné ; un mois historique est considéré entièrement écoulé.
+
+Les compteurs reçus de MikroTik sont cumulés par ticket. L’API calcule les écarts entre synchronisations et les stocke par jour ; le premier relevé sert de base et n’est pas compté comme une nouvelle consommation. Le temps « vendu » est rattaché à la date de vente, alors que le temps utilisé et les données transférées sont rattachés au jour d’utilisation. Un ticket acheté un mois précédent peut donc contribuer à l’utilisation du mois courant. Le volume reçu en Mo est affiché en Go (1024 Mo = 1 Go).

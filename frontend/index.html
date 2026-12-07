@@ -129,7 +129,75 @@
             <div id="plans-list" class="plans-list"></div>
           </article>
         </section>
-        <p class="page-footnote">Les statistiques sont calculées à partir des tickets synchronisés avec votre routeur MikroTik.</p>
+
+        <section class="usage-grid" aria-label="Utilisation du Wi-Fi">
+          <article class="panel daily-usage-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">CONSOMMATION</p>
+                <h2>Utilisation journalière</h2>
+              </div>
+            </div>
+            <div class="usage-chart-block">
+              <div class="usage-chart-heading">
+                <span>Temps utilisé et temps vendu (heures)</span>
+                <div class="chart-legend">
+                  <span><i class="legend-swatch time-used"></i>Utilisé</span>
+                  <span><i class="legend-swatch time-allocated"></i>Vendu</span>
+                </div>
+              </div>
+              <div id="daily-time-chart" class="daily-usage-chart" role="img" aria-label="Temps utilisé et vendu par jour"></div>
+            </div>
+            <div class="usage-chart-block">
+              <div class="usage-chart-heading">
+                <span>Transfert de données (Go)</span>
+                <div class="chart-legend">
+                  <span><i class="legend-swatch data-download"></i>Download</span>
+                  <span><i class="legend-swatch data-upload"></i>Upload</span>
+                </div>
+              </div>
+              <div id="daily-data-chart" class="daily-usage-chart" role="img" aria-label="Données téléchargées et envoyées par jour"></div>
+            </div>
+            <div class="usage-chart-footer"><span>1</span><span id="usage-chart-end">—</span></div>
+          </article>
+
+          <article class="panel monthly-usage-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">BILAN DU MOIS</p>
+                <h2>Temps et données</h2>
+              </div>
+            </div>
+            <div class="monthly-time-summary">
+              <div class="monthly-time-numbers">
+                <div>
+                  <span>Temps réellement utilisé</span>
+                  <strong id="monthly-time-used">—</strong>
+                </div>
+                <div>
+                  <span>Temps maximum vendu</span>
+                  <strong id="monthly-time-allocated">—</strong>
+                </div>
+              </div>
+              <div class="monthly-comparison-track" aria-label="Comparaison temps utilisé et temps vendu">
+                <span id="monthly-time-allocated-fill" class="monthly-time-allocated-fill"></span>
+                <span id="monthly-time-used-fill" class="monthly-time-used-fill"></span>
+              </div>
+              <p id="monthly-time-note" class="monthly-time-note"></p>
+            </div>
+            <div class="monthly-data-grid">
+              <div class="monthly-data-card">
+                <span><i class="legend-swatch data-download"></i>Download total</span>
+                <strong id="monthly-download">—</strong>
+              </div>
+              <div class="monthly-data-card">
+                <span><i class="legend-swatch data-upload"></i>Upload total</span>
+                <strong id="monthly-upload">—</strong>
+              </div>
+            </div>
+          </article>
+        </section>
+        <p class="page-footnote">L’utilisation est calculée à partir des écarts entre synchronisations. Le temps vendu est rattaché à la date de vente ; l’utilisation, à la période mesurée.</p>
       </main>
     </div>
   </body>

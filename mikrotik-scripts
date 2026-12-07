@@ -4,7 +4,6 @@
 :local items [:toarray ""]
 :local count 0
 
-# Parcours des profils non en attente
 :foreach up in=[/user-manager/user-profile find where state!="waiting"] do={
     :local uname [/user-manager/user-profile get $up user]
     :local profName [/user-manager/user-profile get $up profile]
@@ -35,27 +34,53 @@
         :set dateVente ("20" . $aa . "-" . $mm . "-" . $jj)
     }
     
-    # Uptime depuis session
+    # Cumul upload, download et uptime sur toutes les sessions du ticket
     :local uptimeStr $state
+    :local totalUptime 0s
+    :local totalUpBytes 0
+    :local totalDownBytes 0
     :local sIds [/user-manager/session find where user=$uname]
+
+    :foreach s in=$sIds do={
+        :set totalUptime ($totalUptime + [/user-manager/session get $s uptime])
+        :set totalUpBytes ($totalUpBytes + [:tonum [/user-manager/session get $s upload]])
+        :set totalDownBytes ($totalDownBytes + [:tonum [/user-manager/session get $s download]])
+    }
     :if ([:len $sIds] > 0) do={
-        :local lastSession [:pick $sIds ([:len $sIds] - 1)]
-        :set uptimeStr [:tostr [/user-manager/session get $lastSession uptime]]
+        :set uptimeStr [:tostr $totalUptime]
     }
     
-    # Tarif
+    # Conversion octets -> Mo avec 2 decimales (1 Mo = 1048576 octets)
+    :local upCenti ($totalUpBytes / 10486)
+    :local upInt ($upCenti / 100)
+    :local upDec ($upCenti % 100)
+    :local upDecStr [:tostr $upDec]
+    :if ($upDec < 10) do={ :set upDecStr ("0" . $upDecStr) }
+    :local uploadMoStr ([:tostr $upInt] . "." . $upDecStr)
+
+    :local downCenti ($totalDownBytes / 10486)
+    :local downInt ($downCenti / 100)
+    :local downDec ($downCenti % 100)
+    :local downDecStr [:tostr $downDec]
+    :if ($downDec < 10) do={ :set downDecStr ("0" . $downDecStr) }
+    :local downloadMoStr ([:tostr $downInt] . "." . $downDecStr)
+
+    # Table de correspondance Tarif et Duree max (heures)
     :local prix 0
-    :if ($profName = "Forfait-25F-1H") do={ :set prix 25 }
-    :if ($profName = "50F-WIFI-3H") do={ :set prix 50 }
-    :if ($profName = "Forfait-100f-12H") do={ :set prix 100 }
-    :if ($profName = "Forfait-300F-48H") do={ :set prix 300 }
-    :if ($profName = "Forfait-500F-7JRS") do={ :set prix 500 }
+    :local maxHeures 0
+    :if ($profName = "Forfait-25F-1H") do={ :set prix 25; :set maxHeures 1 }
+    :if ($profName = "50F-WIFI-3H") do={ :set prix 50; :set maxHeures 3 }
+    :if ($profName = "Forfait-100f-12H") do={ :set prix 100; :set maxHeures 12 }
+    :if ($profName = "Forfait-300F-48H") do={ :set prix 300; :set maxHeures 48 }
+    :if ($profName = "Forfait-500F-7JRS") do={ :set prix 500; :set maxHeures 168 }
     
-    # Création de l'objet dictionnaire RouterOS
     :local ticketObj {
         "code"=$uname;
         "forfait"=$profName;
         "prix"=$prix;
+        "duree_max_heures"=$maxHeures;
+        "upload_mo"=$uploadMoStr;
+        "download_mo"=$downloadMoStr;
         "date_creation"=$dateVente;
         "commentaire"=$cleanComment;
         "uptime"=$uptimeStr
@@ -64,11 +89,8 @@
     :set count ($count + 1)
 }
 
-:put ("Tickets trouves : " . $count)
-
 :if ($count > 0) do={
     :local jsonPayload [:serialize to=json $items]
-    :put ("JSON envoye : " . $jsonPayload)
     /tool fetch url=$apiUrl http-method=post http-header-field="Content-Type:application/json" http-data=$jsonPayload output=user
 }
 }

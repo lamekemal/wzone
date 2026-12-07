@@ -35,21 +35,24 @@ echo $! > /tmp/wzone-api.pid
 
 Vérifiez le démarrage avec `curl http://127.0.0.1:8000/docs` et consultez les logs avec `tail -f /tmp/wzone-api.log`. Pour arrêter ce processus, exécutez `kill "$(cat /tmp/wzone-api.pid)"`. Pour un redémarrage automatique après reboot ou en cas d’erreur, configurez plutôt une unité `systemd`.
 
-La table `tickets_vendus` et l’index de date sont créés automatiquement au démarrage. L’API ne démarre pas si la base de données est inaccessible.
+Au démarrage, l’API crée ou met à jour le schéma PostgreSQL : elle ajoute notamment la durée maximale vendue, les compteurs courants par ticket, une table de derniers relevés et une table d’utilisation journalière. L’API ne démarre pas si la base de données est inaccessible.
 
 ## Configuration MikroTik
 
 Le script `mikrotik-scripts` envoie les tickets vers `http://10.0.50.90:8000/api/sync-tickets`. Remplacez cette adresse par l’adresse IP du serveur API accessible depuis le routeur, puis planifiez le script selon votre fréquence de synchronisation.
 
-Les tickets sont identifiés par le couple `(code, date_creation)`. Une synchronisation répétée ne crée donc pas de doublon ; elle actualise l’uptime et l’heure de synchronisation.
+Les tickets sont identifiés par le couple `(code, date_creation)`. Une synchronisation répétée ne crée donc pas de doublon. Les valeurs d’uptime et de transfert envoyées par MikroTik sont des compteurs cumulés : l’API conserve le dernier relevé et n’ajoute à l’historique que la différence avec le relevé précédent. Si un compteur repart à zéro, sa nouvelle valeur est comptée comme un nouveau cycle.
+
+Le premier relevé de chaque ticket sert uniquement de référence et n’est pas ajouté à l’historique. Il n’y a donc pas de reconstitution fiable des usages antérieurs à la première synchronisation. Chaque différence est attribuée au jour du relevé précédent ; une synchronisation quotidienne régulière est recommandée pour obtenir le meilleur historique journalier.
 
 ## Routes
 
 | Méthode | Route | Description |
 | --- | --- | --- |
 | `POST` | `/api/sync-tickets` | Synchronise une liste de tickets MikroTik. |
-| `GET` | `/api/stats/mois?mois=YYYY-MM` | Retourne les recettes, le nombre de tickets et les ventes regroupées par forfait. |
-| `GET` | `/api/stats/jours?mois=YYYY-MM` | Retourne le nombre de tickets et les recettes pour chaque jour de vente du mois. |
+| `GET` | `/api/stats/mois?mois=YYYY-MM` | Retourne les recettes, les ventes par forfait, les heures vendues et l’utilisation mesurée du mois. |
+| `GET` | `/api/stats/jours?mois=YYYY-MM` | Retourne les ventes, heures vendues, uptime utilisé et données transférées par jour. |
+
 Exemple de ticket à synchroniser :
 
 ```json
@@ -57,13 +60,24 @@ Exemple de ticket à synchroniser :
   "code": "ticket-123",
   "forfait": "Forfait-100f-12H",
   "prix": 100,
+  "duree_max_heures": 12,
   "date_creation": "2026-12-07",
   "commentaire": "07.12.26-9.11",
-  "uptime": "1h20m"
+  "uptime": "1h20m",
+  "download_mo": "125.50",
+  "upload_mo": "8.25"
 }
 ```
 
-Les prix et montants sont exprimés en francs CFA (FCFA). Les routes de statistiques attendent le paramètre `mois` au format `YYYY-MM`.
+Les montants sont exprimés en francs CFA (FCFA), les durées vendues en heures et les transferts en Mo (1 Go = 1024 Mo). `temps_utilise_secondes` représente le temps d’utilisation calculé à partir des écarts d’uptime. Le temps vendu est regroupé selon `date_creation`, tandis que le temps utilisé et les transferts sont regroupés selon leur jour d’utilisation ; les tickets vendus un mois peuvent donc être utilisés un mois ultérieur. Les routes de statistiques attendent le paramètre `mois` au format `YYYY-MM`.
+
+## Tests
+
+Depuis la racine du projet, après installation des dépendances de l’API :
+
+```bash
+python3 -m unittest Api.test_usage
+```
 
 ## Notes de déploiement
 
