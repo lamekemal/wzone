@@ -30,8 +30,12 @@ h1 { margin-bottom: 7px; font-size: clamp(24px, 3vw, 31px); font-weight: 700; }
 .heading-copy { margin-bottom: 0; color: var(--muted); font-size: 13px; }
 .month-control { min-width: 190px; }
 .month-control label { display: block; margin-bottom: 7px; color: #69756d; font-size: 11px; font-weight: 600; }
-.month-input-wrap { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 11px; border: 1px solid #e0e6e1; border-radius: 8px; background: #fff; color: #758078; }
-.month-input-wrap input { width: 100%; border: 0; outline: 0; background: transparent; color: #354138; font-size: 12px; }
+.month-input-wrap { display: flex; align-items: center; gap: 5px; height: 40px; padding: 0 7px; border: 1px solid #e0e6e1; border-radius: 8px; background: #fff; color: #758078; }
+.month-input-wrap input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #354138; font-size: 12px; }
+.month-nav-button { display: grid; width: 26px; height: 28px; flex: 0 0 26px; place-items: center; border: 0; border-radius: 6px; background: transparent; color: #68766d; cursor: pointer; font-size: 20px; line-height: 1; }
+.month-nav-button:hover:not(:disabled) { background: #eef4ef; color: #277c52; }
+.month-nav-button:disabled { color: #bdc5be; cursor: not-allowed; }
+.calendar-button { font-size: 14px; }
 .summary-panel { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; min-height: 158px; overflow: hidden; padding: 25px 31px; border-radius: 13px; background: linear-gradient(110deg, #1d6942, #278457); color: #fff; }
 .summary-copy, .month-progress { z-index: 1; }
 .eyebrow-light { color: #b7d9c4; }

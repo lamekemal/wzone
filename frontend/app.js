@@ -1,4 +1,7 @@
 const monthPicker = document.querySelector("#month-picker");
+const previousMonthButton = document.querySelector("#previous-month");
+const nextMonthButton = document.querySelector("#next-month");
+const openMonthPickerButton = document.querySelector("#open-month-picker");
 const statusBanner = document.querySelector("#dashboard-status");
 const frenchMonth = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
 const fcfa = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
@@ -15,8 +18,12 @@ function monthDate(value) {
 }
 
 function previousMonth(value) {
+  return shiftMonth(value, -1);
+}
+
+function shiftMonth(value, offset) {
   const date = monthDate(value);
-  date.setMonth(date.getMonth() - 1);
+  date.setMonth(date.getMonth() + offset);
   return monthString(date);
 }
 
@@ -143,6 +150,7 @@ function renderDashboard(selectedMonth, current, previous, daily) {
 
 async function loadDashboard() {
   const selectedMonth = monthPicker.value;
+  nextMonthButton.disabled = selectedMonth >= monthPicker.max;
   statusBanner.hidden = true;
   try {
     const priorMonth = previousMonth(selectedMonth);
@@ -165,4 +173,21 @@ document.querySelector("#today-label").textContent = new Intl.DateTimeFormat("fr
   weekday: "short", day: "numeric", month: "short",
 }).format(now);
 monthPicker.addEventListener("change", loadDashboard);
+previousMonthButton.addEventListener("click", () => {
+  monthPicker.value = shiftMonth(monthPicker.value, -1);
+  loadDashboard();
+});
+nextMonthButton.addEventListener("click", () => {
+  if (!nextMonthButton.disabled) {
+    monthPicker.value = shiftMonth(monthPicker.value, 1);
+    loadDashboard();
+  }
+});
+openMonthPickerButton.addEventListener("click", () => {
+  if (typeof monthPicker.showPicker === "function") {
+    monthPicker.showPicker();
+  } else {
+    monthPicker.focus();
+  }
+});
 loadDashboard();

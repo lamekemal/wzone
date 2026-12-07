@@ -1,31 +1,49 @@
+{
 # --- CONFIGURATION ---
 :local apiUrl "http://10.0.50.90:8000/api/sync-tickets"
-:local payload "["
-:local first true
+:local items [:toarray ""]
+:local count 0
 
-# Parcours de TOUS les tickets ayant au moins 1 seconde d'utilisation
-:foreach u in=[/user-manager/user find where total-uptime>0s] do={
-    :local uname [/user-manager/user get $u name]
-    :local ucomment [/user-manager/user get $u comment]
-    :local uptime [:tostr [/user-manager/user get $u total-uptime]]
+# Parcours des profils non en attente
+:foreach up in=[/user-manager/user-profile find where state!="waiting"] do={
+    :local uname [/user-manager/user-profile get $up user]
+    :local profName [/user-manager/user-profile get $up profile]
+    :local state [/user-manager/user-profile get $up state]
     
-    # Extraction de la date depuis Comment (ex: "07.12.26-9.11" -> "2026-12-07")
-    :local dateVente "1970-01-01"
-    :if ([:len $ucomment] >= 8) do={
-        :local jj [:pick $ucomment 0 2]
-        :local mm [:pick $ucomment 3 5]
-        :local aa [:pick $ucomment 6 8]
+    # Commentaire brut
+    :local uId [/user-manager/user find where name=$uname]
+    :local rawComment ""
+    :if ([:len $uId] > 0) do={
+        :set rawComment [/user-manager/user get [:pick $uId 0] comment]
+    }
+    
+    # Nettoyage ASCII du commentaire
+    :local cleanComment ""
+    :for idx from=0 to=([:len $rawComment] - 1) do={
+        :local ch [:pick $rawComment $idx ($idx + 1)]
+        :if ($ch ~ "[0-9A-Za-z.\\-]") do={
+            :set cleanComment ($cleanComment . $ch)
+        }
+    }
+    
+    # Extraction date ISO (ex: "07.12.26-09.40-10" -> "2026-12-07")
+    :local dateVente "2026-01-01"
+    :if ([:len $cleanComment] >= 8) do={
+        :local jj [:pick $cleanComment 0 2]
+        :local mm [:pick $cleanComment 3 5]
+        :local aa [:pick $cleanComment 6 8]
         :set dateVente ("20" . $aa . "-" . $mm . "-" . $jj)
     }
     
-    # Récupération du forfait (profil)
-    :local upId [/user-manager/user-profile find where user=$uname]
-    :local profName "INCONNU"
-    :if ([:len $upId] > 0) do={
-        :set profName [/user-manager/user-profile get [:pick $upId 0] profile]
+    # Uptime depuis session
+    :local uptimeStr $state
+    :local sIds [/user-manager/session find where user=$uname]
+    :if ([:len $sIds] > 0) do={
+        :local lastSession [:pick $sIds ([:len $sIds] - 1)]
+        :set uptimeStr [:tostr [/user-manager/session get $lastSession uptime]]
     }
     
-    # Attribution du montant selon le forfait
+    # Tarif
     :local prix 0
     :if ($profName = "Forfait-25F-1H") do={ :set prix 25 }
     :if ($profName = "50F-WIFI-3H") do={ :set prix 50 }
@@ -33,12 +51,24 @@
     :if ($profName = "Forfait-300F-48H") do={ :set prix 300 }
     :if ($profName = "Forfait-500F-7JRS") do={ :set prix 500 }
     
-    :if (!$first) do={ :set payload ($payload . ",") }
-    :set payload ($payload . "{\"code\":\"" . $uname . "\",\"forfait\":\"" . $profName . "\",\"prix\":" . $prix . ",\"date_creation\":\"" . $dateVente . "\",\"commentaire\":\"" . $ucomment . "\",\"uptime\":\"" . $uptime . "\"}")
-    :set first false
+    # Création de l'objet dictionnaire RouterOS
+    :local ticketObj {
+        "code"=$uname;
+        "forfait"=$profName;
+        "prix"=$prix;
+        "date_creation"=$dateVente;
+        "commentaire"=$cleanComment;
+        "uptime"=$uptimeStr
+    }
+    :set ($items->$count) $ticketObj
+    :set count ($count + 1)
 }
 
-:set payload ($payload . "]")
+:put ("Tickets trouves : " . $count)
 
-# Envoi vers l'API Python
-/tool fetch url=$apiUrl http-method=post http-header-field="Content-Type:application/json" http-data=$payload output=none
+:if ($count > 0) do={
+    :local jsonPayload [:serialize to=json $items]
+    :put ("JSON envoye : " . $jsonPayload)
+    /tool fetch url=$apiUrl http-method=post http-header-field="Content-Type:application/json" http-data=$jsonPayload output=user
+}
+}

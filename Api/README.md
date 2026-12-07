@@ -19,11 +19,21 @@ pip install -r Api/requirements.txt
 cp Api/.env.exemple Api/.env
 ```
 
-Modifiez `Api/.env` avec les paramètres de connexion à PostgreSQL, puis lancez le serveur :
+Modifiez `Api/.env` avec les paramètres de connexion à PostgreSQL. Pour un lancement au premier plan (le terminal reste attaché au serveur) :
 
 ```bash
 uvicorn Api.main:app --host 0.0.0.0 --port 8000
 ```
+
+Pour le laisser tourner en arrière-plan après avoir fermé le terminal :
+
+```bash
+nohup .venv/bin/uvicorn Api.main:app --host 0.0.0.0 --port 8000 \
+  > /tmp/wzone-api.log 2>&1 < /dev/null &
+echo $! > /tmp/wzone-api.pid
+```
+
+Vérifiez le démarrage avec `curl http://127.0.0.1:8000/docs` et consultez les logs avec `tail -f /tmp/wzone-api.log`. Pour arrêter ce processus, exécutez `kill "$(cat /tmp/wzone-api.pid)"`. Pour un redémarrage automatique après reboot ou en cas d’erreur, configurez plutôt une unité `systemd`.
 
 La table `tickets_vendus` et l’index de date sont créés automatiquement au démarrage. L’API ne démarre pas si la base de données est inaccessible.
 
