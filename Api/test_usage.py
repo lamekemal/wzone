@@ -8,6 +8,8 @@ class RouterOSUptimeTests(unittest.TestCase):
     def test_parses_compound_durations(self):
         self.assertEqual(parse_routeros_uptime("1w2d3h4m5s"), 788645)
         self.assertEqual(parse_routeros_uptime("1h20m"), 4800)
+        self.assertEqual(parse_routeros_uptime("1d 02:03:04"), 93784)
+        self.assertEqual(parse_routeros_uptime("00:01:10"), 70)
         self.assertEqual(parse_routeros_uptime("active"), None)
 
     def test_rejects_malformed_numeric_duration(self):
