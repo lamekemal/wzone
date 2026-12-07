@@ -1,5 +1,6 @@
 import os
 import re
+import logging
 from contextlib import asynccontextmanager
 from datetime import date
 from decimal import Decimal
@@ -8,12 +9,16 @@ from typing import List, Optional
 import psycopg2
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 from psycopg2.extras import RealDictCursor
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from Api.usage import counter_delta, parse_routeros_uptime
 
 load_dotenv()
+logger = logging.getLogger("uvicorn.error")
 
 
 def get_conn():
@@ -100,6 +105,25 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="API Hotspot Wi-Fi", lifespan=lifespan)
 
 
+@app.exception_handler(RequestValidationError)
+async def log_request_validation_error(request: Request, exc: RequestValidationError):
+    errors = [
+        {
+            "loc": error.get("loc"),
+            "msg": error.get("msg"),
+            "type": error.get("type"),
+        }
+        for error in exc.errors()
+    ]
+    logger.warning(
+        "Requête rejetée (%s %s), erreurs de validation: %s",
+        request.method,
+        request.url.path,
+        errors,
+    )
+    return JSONResponse(status_code=422, content={"detail": errors})
+
+
 class TicketItem(BaseModel):
     code: str
     forfait: str
@@ -137,6 +161,7 @@ def sync_tickets(tickets: List[TicketItem]):
         try:
             parsed_uptimes.append(parse_routeros_uptime(ticket.uptime))
         except ValueError as exc:
+            logger.warning("Compteur uptime RouterOS invalide: %s", exc)
             raise HTTPException(
                 status_code=422,
                 detail=f"Uptime invalide pour le ticket {ticket.code}: {exc}",
