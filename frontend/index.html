@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7f4" />
+    <title>Tableau de bord — WiFi Zone</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="WiFi Zone, accueil">
+          <span class="brand-mark" aria-hidden="true">W</span>
+          <span>WiFi <strong>Zone</strong></span>
+        </a>
+        <div class="topbar-meta">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Vue d’ensemble</span>
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span id="today-label"></span>
+        </div>
+      </header>
+
+      <main>
+        <section class="page-heading" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow">PILOTAGE DE VOTRE ACTIVITÉ</p>
+            <h1 id="page-title">Bonjour, voici votre activité.</h1>
+            <p class="heading-copy">Suivez les ventes de votre hotspot, mois après mois.</p>
+          </div>
+          <div class="month-control">
+            <label for="month-picker">Période analysée</label>
+            <div class="month-input-wrap">
+              <span aria-hidden="true">▦</span>
+              <input id="month-picker" type="month" />
+            </div>
+          </div>
+        </section>
+
+        <div id="dashboard-status" class="status-banner" role="status" hidden></div>
+
+        <section class="summary-panel" aria-labelledby="summary-title">
+          <div class="summary-copy">
+            <p class="eyebrow eyebrow-light">RÉSUMÉ DU MOIS</p>
+            <h2 id="summary-title">—</h2>
+            <p id="summary-detail">Chargement de vos statistiques…</p>
+          </div>
+          <div class="month-progress" aria-label="Progression du mois">
+            <div class="progress-label">
+              <span>Temps écoulé</span>
+              <strong id="elapsed-days">—</strong>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div class="progress-foot">
+              <span>Progression calendaire</span>
+              <span id="progress-percent">—</span>
+            </div>
+          </div>
+          <div class="summary-decoration" aria-hidden="true">W</div>
+        </section>
+
+        <section class="metric-grid" aria-label="Indicateurs clés">
+          <article class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Chiffre d’affaires</span>
+              <span class="metric-icon icon-green" aria-hidden="true">↗</span>
+            </div>
+            <strong id="revenue-value" class="metric-value">—</strong>
+            <div class="metric-bottom">
+              <span id="revenue-change" class="change-pill">—</span>
+              <span>vs mois précédent</span>
+            </div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Tickets vendus</span>
+              <span class="metric-icon icon-blue" aria-hidden="true">▤</span>
+            </div>
+            <strong id="tickets-value" class="metric-value">—</strong>
+            <div class="metric-bottom">
+              <span id="tickets-change" class="change-pill">—</span>
+              <span>vs mois précédent</span>
+            </div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Panier moyen</span>
+              <span class="metric-icon icon-orange" aria-hidden="true">◎</span>
+            </div>
+            <strong id="average-value" class="metric-value">—</strong>
+            <div class="metric-bottom"><span>Recette moyenne par ticket</span></div>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel sales-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">ÉVOLUTION</p>
+                <h2>Recettes journalières</h2>
+              </div>
+              <span class="panel-unit">Montants en FCFA</span>
+            </div>
+            <div id="sales-chart" class="sales-chart" role="img" aria-label="Recettes par jour du mois"></div>
+            <div class="chart-footer">
+              <span id="chart-start">1</span>
+              <span id="chart-end">—</span>
+            </div>
+          </article>
+
+          <article class="panel plans-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">RÉPARTITION</p>
+                <h2>Ventes par forfait</h2>
+              </div>
+              <span class="plan-total" id="plan-total">—</span>
+            </div>
+            <div id="plans-list" class="plans-list"></div>
+          </article>
+        </section>
+        <p class="page-footnote">Les statistiques sont calculées à partir des tickets synchronisés avec votre routeur MikroTik.</p>
+      </main>
+    </div>
+  </body>
+</html>

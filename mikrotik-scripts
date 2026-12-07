@@ -1,0 +1,44 @@
+# --- CONFIGURATION ---
+:local apiUrl "http://10.0.50.90:8000/api/sync-tickets"
+:local payload "["
+:local first true
+
+# Parcours de TOUS les tickets ayant au moins 1 seconde d'utilisation
+:foreach u in=[/user-manager/user find where total-uptime>0s] do={
+    :local uname [/user-manager/user get $u name]
+    :local ucomment [/user-manager/user get $u comment]
+    :local uptime [:tostr [/user-manager/user get $u total-uptime]]
+    
+    # Extraction de la date depuis Comment (ex: "07.12.26-9.11" -> "2026-12-07")
+    :local dateVente "1970-01-01"
+    :if ([:len $ucomment] >= 8) do={
+        :local jj [:pick $ucomment 0 2]
+        :local mm [:pick $ucomment 3 5]
+        :local aa [:pick $ucomment 6 8]
+        :set dateVente ("20" . $aa . "-" . $mm . "-" . $jj)
+    }
+    
+    # Récupération du forfait (profil)
+    :local upId [/user-manager/user-profile find where user=$uname]
+    :local profName "INCONNU"
+    :if ([:len $upId] > 0) do={
+        :set profName [/user-manager/user-profile get [:pick $upId 0] profile]
+    }
+    
+    # Attribution du montant selon le forfait
+    :local prix 0
+    :if ($profName = "Forfait-25F-1H") do={ :set prix 25 }
+    :if ($profName = "50F-WIFI-3H") do={ :set prix 50 }
+    :if ($profName = "Forfait-100f-12H") do={ :set prix 100 }
+    :if ($profName = "Forfait-300F-48H") do={ :set prix 300 }
+    :if ($profName = "Forfait-500F-7JRS") do={ :set prix 500 }
+    
+    :if (!$first) do={ :set payload ($payload . ",") }
+    :set payload ($payload . "{\"code\":\"" . $uname . "\",\"forfait\":\"" . $profName . "\",\"prix\":" . $prix . ",\"date_creation\":\"" . $dateVente . "\",\"commentaire\":\"" . $ucomment . "\",\"uptime\":\"" . $uptime . "\"}")
+    :set first false
+}
+
+:set payload ($payload . "]")
+
+# Envoi vers l'API Python
+/tool fetch url=$apiUrl http-method=post http-header-field="Content-Type:application/json" http-data=$payload output=none

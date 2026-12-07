@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "x-mastery-mentor": {
+      "commit": "759036f49564a1a108183141dfa6358f58d1e02a",
+      "computedHash": "0a0959eadd46d172b4f47df9ed13f20cdf2bdcf1e551a6b380ad59ac851dccd3",
+      "skillPath": "SKILL.md",
+      "source": "alchaincyf/x-mentor-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
