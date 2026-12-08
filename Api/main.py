@@ -40,6 +40,7 @@ async def lifespan(app: FastAPI):
                 CREATE TABLE IF NOT EXISTS tickets_vendus (
                     code VARCHAR(32) NOT NULL,
                     date_creation DATE NOT NULL,
+                    date_premiere_sync DATE,
                     forfait VARCHAR(64) NOT NULL,
                     prix INTEGER NOT NULL,
                     commentaire VARCHAR(64),
@@ -55,7 +56,8 @@ async def lifespan(app: FastAPI):
                     ADD COLUMN IF NOT EXISTS duree_max_heures INTEGER DEFAULT 0,
                     ADD COLUMN IF NOT EXISTS uptime_secondes BIGINT,
                     ADD COLUMN IF NOT EXISTS upload_mo NUMERIC(20, 2),
-                    ADD COLUMN IF NOT EXISTS download_mo NUMERIC(20, 2);
+                    ADD COLUMN IF NOT EXISTS download_mo NUMERIC(20, 2),
+                    ADD COLUMN IF NOT EXISTS date_premiere_sync DATE;
                 UPDATE tickets_vendus
                 SET duree_max_heures = CASE forfait
                     WHEN 'Forfait-25F-1H' THEN 1
@@ -174,10 +176,11 @@ def sync_tickets(tickets: List[TicketItem]):
                 cur.execute(
                     """
                     INSERT INTO tickets_vendus (
-                        code, date_creation, forfait, prix, commentaire, uptime,
+                        code, date_creation, date_premiere_sync, forfait, prix,
+                        commentaire, uptime,
                         duree_max_heures, uptime_secondes, upload_mo, download_mo
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, CURRENT_DATE, %s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (code, date_creation) DO UPDATE SET
                         forfait = EXCLUDED.forfait,
                         prix = EXCLUDED.prix,
@@ -300,7 +303,8 @@ def stats_par_forfait(mois: str):
                     COUNT(*) AS nombre_vendus,
                     SUM(prix) AS montant_total
                 FROM tickets_vendus
-                WHERE date_creation >= %s AND date_creation < %s
+                WHERE COALESCE(date_premiere_sync, date_creation) >= %s
+                  AND COALESCE(date_premiere_sync, date_creation) < %s
                 GROUP BY forfait, prix
                 ORDER BY prix ASC
                 """,
@@ -315,7 +319,8 @@ def stats_par_forfait(mois: str):
                     COALESCE(SUM(prix), 0) AS chiffre_affaires_fcfa,
                     COALESCE(SUM(duree_max_heures), 0) AS temps_alloue_heures
                 FROM tickets_vendus
-                WHERE date_creation >= %s AND date_creation < %s
+                WHERE COALESCE(date_premiere_sync, date_creation) >= %s
+                  AND COALESCE(date_premiere_sync, date_creation) < %s
                 """,
                 (start, end),
             )
@@ -353,14 +358,15 @@ def stats_journalieres(mois: str):
             cur.execute(
                 """
                 SELECT
-                    date_creation AS jour,
+                    COALESCE(date_premiere_sync, date_creation) AS jour,
                     COUNT(*) AS tickets,
                     SUM(prix) AS recette_fcfa,
                     COALESCE(SUM(duree_max_heures), 0) AS temps_alloue_heures
                 FROM tickets_vendus
-                WHERE date_creation >= %s AND date_creation < %s
-                GROUP BY date_creation
-                ORDER BY date_creation
+                WHERE COALESCE(date_premiere_sync, date_creation) >= %s
+                  AND COALESCE(date_premiere_sync, date_creation) < %s
+                GROUP BY COALESCE(date_premiere_sync, date_creation)
+                ORDER BY COALESCE(date_premiere_sync, date_creation)
                 """,
                 (start, end),
             )

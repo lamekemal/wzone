@@ -41,7 +41,9 @@ Au démarrage, l’API crée ou met à jour le schéma PostgreSQL : elle ajoute 
 
 Le script `mikrotik-scripts` envoie les tickets vers `http://10.0.50.90:8000/api/sync-tickets`. Remplacez cette adresse par l’adresse IP du serveur API accessible depuis le routeur, puis planifiez le script selon votre fréquence de synchronisation.
 
-Les tickets sont identifiés par le couple `(code, date_creation)`. Une synchronisation répétée ne crée donc pas de doublon. Les valeurs d’uptime et de transfert envoyées par MikroTik sont des compteurs cumulés : l’API conserve le dernier relevé et n’ajoute à l’historique que la différence avec le relevé précédent. Si un compteur repart à zéro, sa nouvelle valeur est comptée comme un nouveau cycle.
+Les tickets sont identifiés par le couple `(code, date_creation)`. Une synchronisation répétée ne crée donc pas de doublon. La première date de synchronisation est conservée séparément et sert à attribuer les ventes et recettes à un jour et un mois dans les statistiques financières. La date de création reste utilisée pour identifier le ticket. Pour les tickets déjà présents lors de l’ajout de cette fonctionnalité, la première synchronisation historique n’est pas récupérable ; leurs statistiques continuent donc d’utiliser `date_creation`.
+
+Les valeurs d’uptime et de transfert envoyées par MikroTik sont des compteurs cumulés : l’API conserve le dernier relevé et n’ajoute à l’historique que la différence avec le relevé précédent. Si un compteur repart à zéro, sa nouvelle valeur est comptée comme un nouveau cycle.
 
 Le premier relevé de chaque ticket sert uniquement de référence et n’est pas ajouté à l’historique. Il n’y a donc pas de reconstitution fiable des usages antérieurs à la première synchronisation. Chaque différence est attribuée au jour du relevé précédent ; une synchronisation quotidienne régulière est recommandée pour obtenir le meilleur historique journalier.
 
@@ -69,7 +71,7 @@ Exemple de ticket à synchroniser :
 }
 ```
 
-Les montants sont exprimés en francs CFA (FCFA), les durées vendues en heures et les transferts en Mo (1 Go = 1024 Mo). `temps_utilise_secondes` représente le temps d’utilisation calculé à partir des écarts d’uptime. Le temps vendu est regroupé selon `date_creation`, tandis que le temps utilisé et les transferts sont regroupés selon leur jour d’utilisation ; les tickets vendus un mois peuvent donc être utilisés un mois ultérieur. Les routes de statistiques attendent le paramètre `mois` au format `YYYY-MM`.
+Les montants sont exprimés en francs CFA (FCFA), les durées vendues en heures et les transferts en Mo (1 Go = 1024 Mo). `temps_utilise_secondes` représente le temps d’utilisation calculé à partir des écarts d’uptime. Les ventes et recettes sont regroupées selon la première date de synchronisation ; le temps utilisé et les transferts sont regroupés selon leur jour d’utilisation. Les tickets vendus un mois peuvent donc être utilisés un mois ultérieur. Les routes de statistiques attendent le paramètre `mois` au format `YYYY-MM`.
 
 ## Tests
 
